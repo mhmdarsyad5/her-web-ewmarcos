@@ -259,6 +259,7 @@ class RecommendationService
             'category' => $p->category,
             'equipment_family' => $family,
             'equipment_family_key' => Str::slug($family, '_'),
+            'image' => $p->thumbnail ? asset('storage/'.$p->thumbnail) : null,
             'images' => $p->images,
             'price' => $p->price,
             'description' => $p->description_id,
