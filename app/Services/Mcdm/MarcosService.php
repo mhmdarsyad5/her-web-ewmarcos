@@ -179,6 +179,7 @@ class MarcosService
                 'equipment_family' => $alt['equipment_family'] ?? null,
                 'equipment_family_key' => $alt['equipment_family_key'] ?? null,
                 'slug' => $alt['slug'] ?? null,
+                'image' => $alt['image'] ?? null,
                 'score' => $f_K[$i],
                 'S_i' => round($S[$i], 6),
                 'K_minus' => round($K_minus[$i], 6),
