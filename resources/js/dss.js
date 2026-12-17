@@ -624,11 +624,11 @@ function renderUnitCard(prod) {
 
     // Image representation with Fallback (flat light background)
     if (prod.image) {
-        cardHtml += '<div class="aspect-[4/3] w-full rounded-lg overflow-hidden bg-zinc-50 border border-zinc-200 flex items-center justify-center mb-3">';
-        cardHtml += '<img src="' + prod.image + '" alt="' + prod.name + '" class="w-full h-full object-cover">';
+        cardHtml += '<div class="aspect-square w-full rounded-lg overflow-hidden bg-white border border-zinc-200 flex items-center justify-center mb-3">';
+        cardHtml += '<img src="' + prod.image + '" alt="' + prod.name + '" class="w-full h-full object-contain p-2">';
         cardHtml += '</div>';
     } else {
-        cardHtml += '<div class="aspect-[4/3] w-full rounded-lg overflow-hidden bg-zinc-50 border border-zinc-200 flex flex-col items-center justify-center mb-3 text-zinc-400">';
+        cardHtml += '<div class="aspect-square w-full rounded-lg overflow-hidden bg-zinc-50 border border-zinc-200 flex flex-col items-center justify-center mb-3 text-zinc-400">';
         cardHtml += '<svg class="w-10 h-10 mb-1.5 text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>';
         cardHtml += '<span class="text-xs font-medium text-zinc-500">Hangcha Material Handling</span>';
         cardHtml += '</div>';
