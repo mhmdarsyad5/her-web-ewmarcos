@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /filament
+Sitemap: https://her.co.id/sitemap.xml
