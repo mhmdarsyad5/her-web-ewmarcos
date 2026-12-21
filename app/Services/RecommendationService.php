@@ -164,11 +164,95 @@ class RecommendationService
             return true;
         })->values();
 
-        // If no products match hard filter, fallback to all active products with relaxed match
+        // If no products match hard filter, mark fallback and compute human-readable reasons
         $isFallback = false;
+        $fallbackReasons = [];
         if ($products->count() === 0) {
-            $products = $allActiveProducts->take(30);
             $isFallback = true;
+
+            $envEligible = $allActiveProducts->filter(function (Product $prod) use ($mustBeZeroEmission) {
+                if ($mustBeZeroEmission) {
+                    return ($prod->energy_type ?? '') !== 'Diesel' && ($prod->operating_environment ?? 'both') !== 'outdoor';
+                }
+
+                return true;
+            });
+
+            $maxCatCap = (float) ($envEligible->max('load_capacity_max') ?? $allActiveProducts->max('load_capacity_max') ?? 0);
+            $maxCatLiftMm = (float) ($envEligible->max('lift_height_max') ?? $allActiveProducts->max('lift_height_max') ?? 0);
+
+            if ($effectiveWeightKg !== null && $effectiveWeightKg > 0) {
+                $minNominalCap = $this->calculateRequiredNominalCapacity($effectiveWeightKg, $heightM ?? 3.0);
+                if ($minNominalCap > $maxCatCap && $maxCatCap > 0) {
+                    $fallbackReasons[] = 'Kebutuhan kapasitas nominal minimum ('.number_format(round($minNominalCap), 0, ',', '.').' kg setelah faktor material dan derating ketinggian) melebihi kapasitas maksimum unit yang tersedia ('.number_format($maxCatCap, 0, ',', '.').' kg).';
+                }
+            }
+
+            if ($heightMm !== null && $heightMm > $maxCatLiftMm && $maxCatLiftMm > 0) {
+                $fallbackReasons[] = 'Tinggi angkat rak yang diminta ('.number_format($heightM, 1, ',', '.').' meter) melebihi batas tinggi angkat maksimum di katalog ('.number_format($maxCatLiftMm / 1000, 1, ',', '.').' meter).';
+            }
+
+            if ($aisleWidthMm !== null && $aisleWidthMm > 0) {
+                $minTrInCat = (float) ($envEligible->where('turning_radius_min', '>', 0)->min('turning_radius_min') ?? 0);
+                if ($minTrInCat > 0 && $aisleWidthMm < $minTrInCat) {
+                    $fallbackReasons[] = 'Estimasi lebar lorong ('.number_format($aisleWidthM, 1, ',', '.').' meter) lebih sempit dari radius putar minimum unit yang tersedia ('.number_format($minTrInCat / 1000, 2, ',', '.').' meter).';
+                }
+            }
+
+            if ($mustBeZeroEmission) {
+                $fallbackReasons[] = 'Regulasi emisi K3 (area tertutup sensitif / pangan / kimia) mewajibkan unit Full Listrik atau Lithium-Ion, sehingga unit berkapasitas besar bertenaga Diesel dieliminasi.';
+            }
+
+            if (empty($fallbackReasons)) {
+                $fallbackReasons[] = 'Tidak terdapat unit yang secara bersamaan memenuhi kombinasi kapasitas beban, tinggi angkat, lebar lorong, dan syarat tanjakan yang Anda masukkan.';
+            }
+
+            $products = $allActiveProducts
+                ->sortByDesc(fn (Product $p) => (float) ($p->load_capacity_max ?? 0))
+                ->take(30)
+                ->values();
+
+            $envEligible = $allActiveProducts->filter(function (Product $prod) use ($mustBeZeroEmission) {
+                if ($mustBeZeroEmission) {
+                    return ($prod->energy_type ?? '') !== 'Diesel' && ($prod->operating_environment ?? 'both') !== 'outdoor';
+                }
+
+                return true;
+            });
+
+            $maxCatCap = (float) ($envEligible->max('load_capacity_max') ?? $allActiveProducts->max('load_capacity_max') ?? 0);
+            $maxCatLiftMm = (float) ($envEligible->max('lift_height_max') ?? $allActiveProducts->max('lift_height_max') ?? 0);
+
+            if ($effectiveWeightKg !== null && $effectiveWeightKg > 0) {
+                $minNominalCap = $this->calculateRequiredNominalCapacity($effectiveWeightKg, $heightM ?? 3.0);
+                if ($minNominalCap > $maxCatCap && $maxCatCap > 0) {
+                    $fallbackReasons[] = 'Kebutuhan kapasitas nominal minimum (' . number_format(round($minNominalCap), 0, ',', '.') . ' kg setelah faktor material dan derating ketinggian) melebihi kapasitas maksimum unit yang tersedia (' . number_format($maxCatCap, 0, ',', '.') . ' kg).';
+                }
+            }
+
+            if ($heightMm !== null && $heightMm > $maxCatLiftMm && $maxCatLiftMm > 0) {
+                $fallbackReasons[] = 'Tinggi angkat rak yang diminta (' . number_format($heightM, 1, ',', '.') . ' meter) melebihi batas tinggi angkat maksimum di katalog (' . number_format($maxCatLiftMm / 1000, 1, ',', '.') . ' meter).';
+            }
+
+            if ($aisleWidthMm !== null && $aisleWidthMm > 0) {
+                $minTrInCat = (float) ($envEligible->where('turning_radius_min', '>', 0)->min('turning_radius_min') ?? 0);
+                if ($minTrInCat > 0 && $aisleWidthMm < $minTrInCat) {
+                    $fallbackReasons[] = 'Estimasi lebar lorong (' . number_format($aisleWidthM, 1, ',', '.') . ' meter) lebih sempit dari radius putar minimum unit yang tersedia (' . number_format($minTrInCat / 1000, 2, ',', '.') . ' meter).';
+                }
+            }
+
+            if ($mustBeZeroEmission) {
+                $fallbackReasons[] = 'Regulasi emisi K3 (area tertutup sensitif / pangan / kimia) mewajibkan unit Full Listrik atau Lithium-Ion, sehingga unit berkapasitas besar bertenaga Diesel dieliminasi.';
+            }
+
+            if (empty($fallbackReasons)) {
+                $fallbackReasons[] = 'Tidak terdapat unit yang secara bersamaan memenuhi kombinasi kapasitas beban, tinggi angkat, lebar lorong, dan syarat tanjakan yang Anda masukkan.';
+            }
+
+            $products = $allActiveProducts
+                ->sortByDesc(fn (Product $p) => (float) ($p->load_capacity_max ?? 0))
+                ->take(30)
+                ->values();
         }
 
         // 4. Prepare Decision Matrix for Feasible Candidates
@@ -217,6 +301,7 @@ class RecommendationService
         return [
             'success' => true,
             'is_fallback' => $isFallback,
+            'fallback_reasons' => $fallbackReasons,
             'total_candidates' => count($candidateAlternatives),
             'total_population' => count($globalAlternatives),
             'available_families' => $availableFamilies,

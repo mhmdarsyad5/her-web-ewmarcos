@@ -198,6 +198,68 @@ function renderMcdmResults(data) {
         currentFamilyFilter = '';
     }
 
+    if (data.is_fallback) {
+        const reasons = Array.isArray(data.fallback_reasons) ? data.fallback_reasons : [];
+        const heightValFb = parseFloat(document.getElementById('tinggi')?.value || '0');
+        const beratValFb = parseFloat(document.getElementById('berat')?.value || '0');
+        const kotaValFb = document.getElementById('kota')?.value || 'Indonesia';
+        const k3Fb = data.k3_derating || null;
+
+        html += '<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-zinc-150">';
+        html += '  <div>';
+        html += '    <h3 class="text-lg sm:text-xl font-extrabold text-red-700 tracking-tight">Unit Tidak Ditemukan</h3>';
+        html += '    <p class="text-xs sm:text-sm text-zinc-600 mt-1">Tidak ada unit pada katalog aktif kami (131 unit) yang memenuhi seluruh spesifikasi dan standar keselamatan kerja yang Anda masukkan.</p>';
+        html += '  </div>';
+        html += '  <button onclick="openTraceModal()" class="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 shadow-sm transition hover:border-zinc-300 shrink-0">';
+        html += '    <svg class="w-4 h-4 text-primary-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
+        html += '    Lihat Transparansi Perhitungan';
+        html += '  </button>';
+        html += '</div>';
+
+        if (heightValFb > 3.3 || (k3Fb && (k3Fb.must_be_zero_emission || k3Fb.material_factor > 1.0))) {
+            const factorPctFb = k3Fb ? Math.round(k3Fb.residual_factor * 100) : 40;
+            const reqNominalFb = k3Fb && k3Fb.required_nominal_kg ? k3Fb.required_nominal_kg.toLocaleString('id-ID') : 'lebih tinggi';
+            html += '<div class="mb-6 p-4 rounded-lg bg-amber-50 border-l-4 border-amber-500 text-amber-950 text-xs sm:text-sm leading-relaxed">';
+            html += '  <strong class="font-bold text-amber-950 block mb-1">Analisis Keselamatan Angkat & Regulasi Operasional (Standar K3 & ISO 3691-1)</strong>';
+            if (heightValFb > 3.3) {
+                html += '  <p class="mb-1 text-amber-900/90">Sesuai prinsip kesetimbangan tuas, pada ketinggian <strong>' + heightValFb.toLocaleString('id-ID') + ' meter</strong>, kapasitas efektif alat berkurang menjadi <strong>' + factorPctFb + '%</strong>.</p>';
+                html += '  <p class="text-amber-900/80 text-xs mb-1">Kebutuhan kapasitas nominal mesin minimum tersaring menjadi <strong>&ge; ' + reqNominalFb + ' kg</strong> guna mencegah risiko tiang goyang atau unit terjungkal.</p>';
+            }
+            if (k3Fb && k3Fb.must_be_zero_emission) {
+                html += '  <p class="text-amber-900/90 text-xs mt-1"><strong>Regulasi Emisi:</strong> Area kerja atau jenis material sensitif (makanan/farmasi/kimia) mewajibkan mesin <strong>Full Listrik / Lithium-Ion (Zero Emission)</strong>.</p>';
+            }
+            html += '</div>';
+        }
+
+        html += '<div class="p-6 rounded-2xl bg-red-50 border border-red-200 text-red-950 mb-8">';
+        html += '  <div class="flex items-start gap-3">';
+        html += '    <svg class="w-6 h-6 text-red-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+        html += '    <div>';
+        html += '      <h4 class="font-bold text-base text-red-900 mb-2">Alasan Tidak Ditemukannya Unit yang Sesuai:</h4>';
+        html += '      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-red-900/90">';
+        reasons.forEach(reason => {
+            const safeReason = String(reason).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            html += '        <li>' + safeReason + '</li>';
+        });
+        html += '      </ul>';
+        html += '    </div>';
+        html += '  </div>';
+        html += '</div>';
+
+        const waCustomMsg = encodeURIComponent(`Halo Herro Equipment Rentals, saya membutuhkan konsultasi unit khusus untuk kota ${kotaValFb} dengan beban ${beratValFb} kg dan tinggi angkat ${heightValFb} meter.`);
+        html += '<div class="p-6 sm:p-8 rounded-2xl bg-zinc-50 border border-zinc-200/80 text-center flex flex-col items-center justify-center shadow-sm">';
+        html += '  <h4 class="text-base sm:text-lg font-extrabold text-zinc-900 mb-1.5 tracking-tight">Butuh Penyesuaian Spesifikasi atau Konsultasi Khusus?</h4>';
+        html += '  <p class="text-xs sm:text-sm text-zinc-600 mb-6 max-w-lg leading-relaxed">Silakan ubah parameter kebutuhan gudang Anda atau konsultasikan langsung kebutuhan alat berat khusus dengan tim teknis kami.</p>';
+        html += '  <div class="flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto">';
+        html += '    <button class="btn btn-secondary text-xs sm:text-sm px-5 py-3 rounded-xl" onclick="reset(2)">↺ Ubah Spesifikasi</button>';
+        html += '    <a href="https://wa.me/6282186087887?text=' + waCustomMsg + '" target="_blank" class="btn btn-primary text-xs sm:text-sm px-6 py-3 rounded-xl font-bold shadow-md hover:shadow-lg transition">Konsultasi Khusus via WhatsApp &rarr;</a>';
+        html += '  </div>';
+        html += '</div>';
+
+        sec.innerHTML = html;
+        return;
+    }
+
     html += '<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 pb-4 border-b border-zinc-150">';
     html += '  <div>';
     html += '    <h3 class="text-lg sm:text-xl font-extrabold text-zinc-900 tracking-tight">Rekomendasi Unit Paling Sesuai</h3>';
