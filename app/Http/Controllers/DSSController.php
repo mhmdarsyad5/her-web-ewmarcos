@@ -70,30 +70,39 @@ class DSSController extends Controller
             'company_name' => 'nullable|string|max:255',
             'email' => 'required|email|max:255',
             'whatsapp_number' => 'required|string|max:50',
-            'industri' => 'required|string',
+            'industri' => 'required_without_all:material_type,work_environment|nullable|string',
+            'material_type' => 'nullable|string|max:100',
+            'work_environment' => 'nullable|string|max:100',
             'kota' => 'required|string',
             'berat' => 'required|numeric|min:1',
             'tinggi' => 'required|numeric|min:0',
-            'recommended_products' => 'required|array',
+            'recommended_products' => 'nullable|array',
         ]);
+
+        $industry = $validated['industri'] ?? null;
+        if (blank($industry)) {
+            $envLabel = $validated['work_environment'] ?? 'indoor_ventilated';
+            $matLabel = $validated['material_type'] ?? 'general';
+            $industry = "{$envLabel} ({$matLabel})";
+        }
 
         $lead = \App\Models\Lead::create([
             'name' => $validated['name'],
             'company_name' => $validated['company_name'] ?? null,
             'email' => $validated['email'],
             'whatsapp_number' => $validated['whatsapp_number'],
-            'industry' => $validated['industri'],
+            'industry' => $industry,
             'location' => $validated['kota'],
             'requested_load_capacity' => (int) $validated['berat'],
             'requested_lift_height' => (float) $validated['tinggi'],
-            'recommended_products' => $validated['recommended_products'],
+            'recommended_products' => $validated['recommended_products'] ?? [],
         ]);
 
         // Construct WA Link
         $waNumber = preg_replace('/[^0-9]/', '', setting('whatsapp_number', '6281234567890'));
 
         $productsText = '';
-        foreach ($validated['recommended_products'] as $idx => $prod) {
+        foreach ($validated['recommended_products'] ?? [] as $idx => $prod) {
             $num = $idx + 1;
             $productsText .= "{$num}. {$prod['name']}\n";
             if (! empty($prod['slug'])) {

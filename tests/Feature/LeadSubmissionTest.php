@@ -47,3 +47,37 @@ test('lead submission requires name, email, whatsapp, industri, and kota', funct
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['name', 'email', 'whatsapp_number', 'industri', 'kota']);
 });
+
+test('a user can submit a lead form using dss step 4 payload without industri field', function () {
+    $payload = [
+        'name' => 'Budi Santoso',
+        'company_name' => 'PT Maju Jaya',
+        'email' => 'budi@majujaya.co.id',
+        'whatsapp_number' => '081234567890',
+        'material_type' => 'food_pharma',
+        'work_environment' => 'indoor_clean',
+        'kota' => 'Semarang',
+        'berat' => 1500,
+        'tinggi' => 5,
+        'recommended_products' => [
+            ['name' => 'A Series Hi Range Pallet Stacker', 'slug' => 'a-series-hi-range-pallet-stacker'],
+        ],
+    ];
+
+    $response = $this->postJson(route('dss.submit-lead'), $payload);
+
+    $response->assertSuccessful()
+        ->assertJson([
+            'success' => true,
+            'message' => 'Data prospek berhasil disimpan.',
+        ]);
+
+    $this->assertDatabaseHas('leads', [
+        'name' => 'Budi Santoso',
+        'company_name' => 'PT Maju Jaya',
+        'email' => 'budi@majujaya.co.id',
+        'industry' => 'indoor_clean (food_pharma)',
+        'location' => 'Semarang',
+        'requested_load_capacity' => 1500,
+    ]);
+});
