@@ -88,26 +88,28 @@ class RecommendationLogResource extends Resource
 
             Section::make('Jejak Bobot Global EWM & Skor MARCOS')
                 ->schema([
-                    TextEntry::make('weights')
+                    TextEntry::make('weights_summary')
                         ->label('Bobot Kriteria Global EWM')
-                        ->formatStateUsing(function ($state): string {
-                            if (! is_array($state) || empty($state)) {
+                        ->state(function (RecommendationLog $record): string {
+                            $weights = $record->weights;
+                            if (! is_array($weights) || empty($weights)) {
                                 return '-';
                             }
 
-                            return collect($state)
+                            return collect($weights)
                                 ->map(fn ($w, $code) => $code.': '.number_format(((float) $w) * 100, 2, ',', '.').'%')
                                 ->implode('  |  ');
                         }),
 
-                    TextEntry::make('scores')
+                    TextEntry::make('scores_summary')
                         ->label('Peringkat Skor MARCOS (Top 5)')
-                        ->formatStateUsing(function ($state): string {
-                            if (! is_array($state) || empty($state)) {
+                        ->state(function (RecommendationLog $record): string {
+                            $scores = $record->scores;
+                            if (! is_array($scores) || empty($scores)) {
                                 return '-';
                             }
 
-                            $top = array_slice($state, 0, 5, true);
+                            $top = array_slice($scores, 0, 5, true);
                             $productNames = Product::whereIn('id', array_keys($top))->pluck('name_id', 'id');
 
                             $lines = [];
